@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fuego — LFM2.5-24B-A2B 4-bit MoE Studio</title>
+  <link rel="icon" href="/F.png" type="image/png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-theme="dark">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" style="background:transparent;padding:0;overflow:hidden;">
+          <img src="/F.png" width="34" height="34" alt="Fuego Logo" style="width:100%;height:100%;object-fit:contain;display:block;">
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Fuego</span>
+          <span class="brand-sub">LFM2.5-24B-A2B · 4-bit CUDA MoE</span>
+        </div>
+      </div>
+
+      <button type="button" class="btn-new-chat" id="newChatBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Yeni Sohbet
+      </button>
+
+      <!-- Live Engine & Telemetry Card -->
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">LFM2.5-24B-A2B</span>
+          <span class="pill" id="engineStatePill">Bekleniyor</span>
+        </div>
+        <div class="telemetry-grid">
+          <div class="tel-item">
+            <span class="tel-lbl">VRAM</span>
+            <span class="tel-val" id="telVram">2.52 GB max</span>
+          </div>
+          <div class="tel-item">
+            <span class="tel-lbl">Önbellek</span>
+            <span class="tel-val" id="telHit">-</span>
+          </div>
+          <div class="tel-item">
+            <span class="tel-lbl">Uzman</span>
+            <span class="tel-val" id="telExperts">0 / 400</span>
+          </div>
+          <div class="tel-item">
+            <span class="tel-lbl">Hız</span>
+            <span class="tel-val" id="telSpeed">-</span>
+          </div>
+        </div>
+        <div class="btn-stack">
+          <button type="button" class="btn-primary" id="loadModelBtn">
+            <span class="spinner" id="loadSpinner" hidden></span>
+            <span id="loadBtnText">GPU'da Yükle</span>
+          </button>
+          <button type="button" class="btn-secondary" id="hfDownloadBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span id="hfBtnText">Hugging Face'den İndir</span>
+          </button>
+        </div>
+        <div class="dl-note" id="dlStatusText" hidden></div>
+      </section>
+
+      <!-- History Card -->
+      <section class="card history-card">
+        <div class="card-head">
+          <span class="card-title">Sohbet Geçmişi</span>
+          <span class="count-badge" id="historyCount">0</span>
+        </div>
+        <div class="history-list" id="historyList">
+          <div class="history-empty">Henüz kayıtlı sohbet yok</div>
+        </div>
+      </section>
+
+      <!-- System Prompt & Params -->
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">Sistem Talimatı</span>
+        </div>
+        <div class="preset-row" id="presetRow">
+          <button type="button" class="preset active" data-preset="turkish">Türkçe</button>
+          <button type="button" class="preset" data-preset="coder">Kod</button>
+          <button type="button" class="preset" data-preset="concise">Kısa</button>
+        </div>
+        <textarea id="systemPrompt" class="sys-input" rows="3">Sen yardımcı, net ve Türkçe konuşan bir yapay zeka asistanısın.</textarea>
+        <div class="param-row">
+          <div class="param-head"><span>Temperature</span><span id="tempVal">0.70</span></div>
+          <input type="range" id="tempSlider" min="0" max="1.5" step="0.05" value="0.7">
+        </div>
+        <div class="param-row">
+          <div class="param-head"><span>Max Tokens (64K)</span><span id="maxTokensVal">4096</span></div>
+          <input type="range" id="maxTokensSlider" min="512" max="65536" step="512" value="4096">
+        </div>
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;font-size:12px;cursor:pointer;">
+          <span>Tool Mode <span style="color:var(--muted);font-size:11px;">(Web + Python venv)</span></span>
+          <input type="checkbox" id="toolModeToggle" checked style="width:16px;height:16px;accent-color:var(--accent);">
+        </label>
+      </section>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="status-dot" id="topbarDot"></span>
+          <span class="topbar-title">LiquidAI / LFM2.5-24B-A2B</span>
+          <span class="topbar-tag">4-bit CUDA Graph</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="icon-btn" id="themeBtn" title="Tema Değiştir" aria-label="Tema Değiştir">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="clearBtn" title="Sohbeti Temizle" aria-label="Sohbeti Temizle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="chat-scroll" id="chatScroll">
+        <div class="welcome" id="welcomeState">
+          <div class="welcome-mark" style="background:transparent;border:none;padding:0;">
+            <img src="/F.png" width="60" height="60" alt="Fuego Logo" style="width:60px;height:60px;object-fit:contain;display:block;">
+          </div>
+          <h1>Fuego MoE Studio</h1>
+          <p>4 GB VRAM üzerinde çalışan LFM2.5-24B-A2B dinamik 4-bit çıkarım motoru. Sohbete başlayın veya sol panelden modeli indirin.</p>
+          <div class="chips" id="starterChips">
+            <button type="button" class="chip" data-prompt="Python ile hızlı bir asyncio TCP sunucusu yaz ve açıkla.">Python Async Sunucu</button>
+            <button type="button" class="chip" data-prompt="Mixture-of-Experts (MoE) mimarisinde router ve top-k uzman seçiminin nasıl çalıştığını özetle.">MoE Mimarisi Özeti</button>
+            <button type="button" class="chip" data-prompt="Veritabanı sorgularında B-Tree indeks kullanımını örneklerle anlat.">SQL İndeks Rehberi</button>
+          </div>
+        </div>
+        <div class="messages" id="messagesList"></div>
+      </div>
+
+      <footer class="composer-wrap">
+        <div class="composer">
+          <textarea id="userInput" rows="1" placeholder="LFM2.5-24B-A2B'ye bir mesaj yazın..."></textarea>
+          <button type="button" class="send-btn" id="sendBtn" aria-label="Gönder">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="19" x2="12" y2="5"></line>
+              <polyline points="5 12 12 5 19 12"></polyline>
+            </svg>
+          </button>
+        </div>
+      </footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>
